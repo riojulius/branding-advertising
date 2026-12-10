@@ -1,43 +1,26 @@
 ﻿"use server";
 
 import { revalidatePath } from "next/cache";
-import pool, { ensureDatabaseInitialized } from "@/lib/db";
+import { insertPackage, removePackage } from "@/lib/db";
 
-export async function addProductAction(formData) {
-  const name = formData.get("name")?.toString().trim();
-  const priceRaw = formData.get("price")?.toString().trim();
-  const description = formData.get("description")?.toString().trim();
+export async function createPackageAction(formData) {
+  const name = String(formData.get("name") || "").trim();
+  const rawPrice = String(formData.get("price") || "0").replace(/[^\d]/g, "");
+  const price = Number(rawPrice || 0);
+  const description = String(formData.get("description") || "").trim();
 
-  if (!name || !priceRaw || !description) {
-    return {
-      success: false,
-      error: "Semua kolom (Nama Paket, Harga, dan Deskripsi) wajib diisi.",
-    };
+  if (!name || price <= 0 || !description) {
+    return;
   }
 
-  const price = Number(priceRaw.replace(/[^0-9]/g, ""));
-  if (isNaN(price) || price <= 0) {
-    return {
-      success: false,
-      error: "Harga paket harus berupa angka lebih dari 0.",
-    };
-  }
+  await insertPackage({ name, price, description });
+  revalidatePath("/");
+}
 
-  try {
-    await ensureDatabaseInitialized();
+export async function deletePackageAction(formData) {
+  const id = Number(formData.get("id") || 0);
+  if (!id) return;
 
-    await pool.query(
-      "INSERT INTO products (name, price, description) VALUES ($1, $2, $3);",
-      [name, price, description]
-    );
-
-    revalidatePath("/");
-    return { success: true };
-  } catch (error) {
-    console.error("Gagal menyimpan produk ke PostgreSQL:", error);
-    return {
-      success: false,
-      error: "Gagal menyimpan data ke database. Pastikan koneksi PostgreSQL aktif.",
-    };
-  }
+  await removePackage(id);
+  revalidatePath("/");
 }

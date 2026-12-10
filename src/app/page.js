@@ -1,299 +1,229 @@
 import Link from "next/link";
-import pool, { ensureDatabaseInitialized } from "@/lib/db";
-import { addProductAction } from "./actions";
-import {
-  Megaphone,
-  PlusCircle,
-  Tag,
-  Activity,
-  Sparkles,
-  CheckCircle2,
-  AlertCircle,
-  Layers,
-  ArrowUpRight,
-} from "lucide-react";
+import { getAllPackages } from "@/lib/db";
+import { createPackageAction, deletePackageAction } from "@/app/actions";
+import CatalogClient from "@/components/CatalogClient";
 
 export const dynamic = "force-dynamic";
 
-function formatRupiah(angka) {
-  return new Intl.NumberFormat("id-ID", {
-    style: "currency",
-    currency: "IDR",
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 0,
-  }).format(angka);
-}
-
-async function getProducts() {
-  try {
-    await ensureDatabaseInitialized();
-    const res = await pool.query(
-      "SELECT id, name, price, description, created_at FROM products ORDER BY id DESC;"
-    );
-    return { products: res.rows, dbError: null };
-  } catch (error) {
-    console.error("Error fetching products:", error);
-    return {
-      products: [],
-      dbError:
-        error.message ||
-        "Tidak dapat terhubung ke database PostgreSQL. Periksa konfigurasi DATABASE_URL.",
-    };
-  }
-}
-
 export default async function HomePage() {
-  const { products, dbError } = await getProducts();
+  let packages = [];
+  let dbError = null;
+
+  try {
+    packages = await getAllPackages();
+  } catch (err) {
+    dbError = err?.message || "Gagal memuat data paket dari database.";
+  }
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#faf8f6] text-stone-900">
-      {/* Top Bar */}
-      <header className="bg-white/95 backdrop-blur border-b border-stone-200/80 sticky top-0 z-20">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-3">
+    <div className="min-h-screen flex flex-col bg-[#FFFDF9] text-slate-900">
+      {/* Navbar */}
+      <header className="sticky top-0 z-30 border-b border-orange-100 bg-white/90 backdrop-blur-md">
+        <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3.5 sm:px-6">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-orange-500 to-amber-600 text-white flex items-center justify-center shadow-md shadow-orange-500/20">
-              <Megaphone className="w-5 h-5" />
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-orange-600 to-amber-500 text-base font-extrabold text-white shadow-sm shadow-orange-600/30">
+              TA
             </div>
             <div>
-              <span className="font-extrabold text-lg tracking-tight text-stone-900">
-                Teras Advertising
-              </span>
-              <span className="ml-2 hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-orange-50 text-orange-700 border border-orange-200/70">
-                Creative & Media Agency
-              </span>
+              <div className="flex items-center gap-2">
+                <span className="text-base font-extrabold tracking-tight text-slate-900">
+                  Teras Advertising
+                </span>
+                <span className="hidden rounded-full bg-orange-100 px-2.5 py-0.5 text-[11px] font-semibold text-orange-700 sm:inline-block">
+                  Creative & Media Agency
+                </span>
+              </div>
+              <p className="text-xs text-slate-500">Katalog Layanan Periklanan UMKM</p>
             </div>
           </div>
 
           <div className="flex items-center gap-2.5">
-            <div className="px-3.5 py-1.5 rounded-xl bg-orange-50/80 border border-orange-200/70 flex items-center gap-2">
-              <Layers className="w-4 h-4 text-orange-600" />
-              <span className="text-xs font-medium text-stone-600">Paket Aktif:</span>
-              <span className="text-sm font-extrabold text-orange-700">
-                {products.length}
-              </span>
-            </div>
-
+            <span className="rounded-xl border border-orange-200 bg-orange-50 px-3 py-1.5 text-xs font-bold text-orange-700">
+              Paket Aktif: {packages.length}
+            </span>
             <Link
               href="/health"
-              className="px-3.5 py-1.5 rounded-xl bg-white hover:bg-orange-50/50 border border-stone-200 text-xs font-semibold text-stone-700 hover:text-orange-700 flex items-center gap-1.5 transition-colors"
+              className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:border-orange-300 hover:text-orange-600"
             >
-              <Activity className="w-3.5 h-3.5 text-emerald-600" />
-              <span>DB Health</span>
+              DB Health
             </Link>
           </div>
         </div>
       </header>
 
-      {/* Hero Banner Oranye Realistis */}
-      <section className="bg-gradient-to-r from-orange-600 via-orange-500 to-amber-500 text-white border-b border-orange-700/20">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-9 sm:py-11 flex flex-col md:flex-row md:items-center md:justify-between gap-6">
-          <div className="max-w-2xl">
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 backdrop-blur-xs text-xs font-semibold tracking-wide text-orange-50 mb-3">
-              <Sparkles className="w-3.5 h-3.5" />
-              <span>Katalog Layanan Periklanan UMKM</span>
-            </div>
-            <h1 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold tracking-tight leading-tight">
-              Teras Advertising
-            </h1>
-            <p className="mt-2 text-sm sm:text-base text-orange-50/95 leading-relaxed max-w-xl">
-              Solusi periklanan, promosi digital, dan media kampanye terukur untuk pertumbuhan UMKM.
-            </p>
-          </div>
+      {/* Hero Section */}
+      <section className="mx-auto w-full max-w-6xl px-4 pt-6 sm:px-6">
+        <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-orange-600 via-orange-500 to-amber-500 p-6 text-white shadow-xl shadow-orange-600/20 sm:p-10">
+          <div
+            className="pointer-events-none absolute inset-0 opacity-15"
+            style={{
+              backgroundImage:
+                "radial-gradient(circle at 2px 2px, #ffffff 1.25px, transparent 0)",
+              backgroundSize: "20px 20px",
+            }}
+          />
 
-          <div className="bg-white/12 backdrop-blur-xs border border-white/25 rounded-2xl p-4 sm:p-5 min-w-[220px]">
-            <p className="text-xs uppercase tracking-wider text-orange-100 font-semibold">
-              Ringkasan Katalog
-            </p>
-            <p className="text-3xl font-extrabold mt-1">{products.length} Paket</p>
-            <p className="text-xs text-orange-100/90 mt-1">
-              Tersimpan persisten di PostgreSQL
-            </p>
+          <div className="relative grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-center">
+            <div className="lg:col-span-8">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3.5 py-1 text-xs font-semibold backdrop-blur-xs">
+                ✦ Katalog Layanan Periklanan UMKM
+              </span>
+              <h1 className="mt-4 text-3xl font-extrabold tracking-tight sm:text-4xl lg:text-[42px] lg:leading-[1.12]">
+                Teras Advertising
+              </h1>
+              <p className="mt-3 max-w-2xl text-sm leading-relaxed text-orange-50 sm:text-base">
+                Solusi periklanan, promosi digital, dan media kampanye terukur untuk pertumbuhan
+                UMKM.
+              </p>
+
+              <div className="mt-6 flex flex-wrap gap-3">
+                <a
+                  href="#katalog-paket"
+                  className="rounded-xl bg-slate-950 px-4 py-2.5 text-xs font-bold text-white transition hover:bg-slate-800 sm:text-sm"
+                >
+                  Jelajahi Paket Layanan
+                </a>
+                <a
+                  href="#form-paket"
+                  className="rounded-xl bg-white/15 px-4 py-2.5 text-xs font-bold text-white backdrop-blur-xs transition hover:bg-white/25 sm:text-sm"
+                >
+                  + Tambah Paket Baru
+                </a>
+              </div>
+            </div>
+
+            <div className="lg:col-span-4">
+              <div className="rounded-2xl border border-white/20 bg-white/12 p-5 backdrop-blur-md">
+                <span className="text-[11px] font-bold uppercase tracking-widest text-orange-100">
+                  Ringkasan Katalog
+                </span>
+                <div className="mt-2 flex items-baseline gap-2">
+                  <span className="text-4xl font-extrabold text-white">{packages.length}</span>
+                  <span className="text-sm font-semibold text-orange-100">Paket Tersedia</span>
+                </div>
+                <p className="mt-1.5 text-xs text-orange-50/90">
+                  Tersimpan persisten di Supabase PostgreSQL
+                </p>
+                <div className="mt-4 grid grid-cols-2 gap-2 border-t border-white/15 pt-3.5 text-xs">
+                  <div>
+                    <p className="font-bold text-white">120+ UMKM</p>
+                    <p className="text-[11px] text-orange-100">Kampanye Aktif</p>
+                  </div>
+                  <div>
+                    <p className="font-bold text-white">ROI Terukur</p>
+                    <p className="text-[11px] text-orange-100">Laporan Transparan</p>
+                  </div>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       </section>
 
       {/* Main Content */}
-      <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <main id="katalog-paket" className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6">
         {dbError && (
-          <div className="mb-6 p-4 rounded-xl bg-rose-50 border border-rose-200 flex items-start gap-3 text-rose-800">
-            <AlertCircle className="w-5 h-5 text-rose-600 shrink-0 mt-0.5" />
-            <div className="text-sm">
-              <p className="font-bold">Koneksi Database Terputus</p>
-              <p className="mt-0.5 text-rose-700">{dbError}</p>
-            </div>
+          <div className="mb-6 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+            <strong>Koneksi Database Bermasalah:</strong> {dbError}
           </div>
         )}
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-          {/* Kolom Kiri: Form Tambah Produk */}
-          <section className="lg:col-span-4 bg-white border border-stone-200/90 rounded-2xl shadow-sm p-6 lg:sticky lg:top-20">
-            <div className="flex items-center gap-2.5 pb-4 mb-5 border-b border-stone-100">
-              <div className="p-2 rounded-xl bg-orange-50 text-orange-600 border border-orange-100">
-                <PlusCircle className="w-5 h-5" />
-              </div>
-              <div>
-                <h2 className="text-base font-bold text-stone-900">
-                  Tambah Produk / Paket
-                </h2>
-                <p className="text-xs text-stone-500">
-                  Input layanan iklan baru ke database
-                </p>
-              </div>
-            </div>
-
-            <form action={addProductAction} className="space-y-4">
-              <div>
-                <label
-                  htmlFor="name"
-                  className="block text-xs font-bold uppercase tracking-wider text-stone-700 mb-1.5"
-                >
-                  Nama Produk / Paket Iklan
-                </label>
-                <input
-                  id="name"
-                  name="name"
-                  type="text"
-                  required
-                  placeholder="Contoh: Paket Iklan TikTok Shop UMKM"
-                  className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-stone-300 bg-[#faf8f6]/50 text-stone-900 placeholder:text-stone-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-orange-500 transition-all"
-                />
-              </div>
-
-              <div>
-                <label
-                  htmlFor="price"
-                  className="block text-xs font-bold uppercase tracking-wider text-stone-700 mb-1.5"
-                >
-                  Harga Paket (Rupiah)
-                </label>
-                <div className="relative">
-                  <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-sm font-bold text-orange-600">
-                    Rp
-                  </span>
-                  <input
-                    id="price"
-                    name="price"
-                    type="number"
-                    min="1000"
-                    step="500"
-                    required
-                    placeholder="750000"
-                    className="w-full pl-10 pr-3.5 py-2.5 text-sm rounded-xl border border-stone-300 bg-[#faf8f6]/50 text-stone-900 placeholder:text-stone-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-orange-500 transition-all"
-                  />
+        <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-start">
+          {/* Kolom Kiri: Form Tambah Paket */}
+          <aside id="form-paket" className="lg:col-span-4 lg:sticky lg:top-24">
+            <div className="rounded-2xl border border-orange-200/80 bg-white p-5 shadow-sm">
+              <div className="flex items-center gap-3 border-b border-slate-100 pb-4">
+                <div className="flex h-9 w-9 items-center justify-center rounded-full bg-orange-100 text-base font-bold text-orange-600">
+                  +
+                </div>
+                <div>
+                  <h2 className="text-base font-extrabold text-slate-900">Tambah Produk / Paket</h2>
+                  <p className="text-xs text-slate-500">Input layanan iklan baru ke database</p>
                 </div>
               </div>
 
-              <div>
-                <label
-                  htmlFor="description"
-                  className="block text-xs font-bold uppercase tracking-wider text-stone-700 mb-1.5"
+              <form action={createPackageAction} className="mt-4 space-y-4">
+                <div>
+                  <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-600">
+                    Nama Produk / Paket Iklan
+                  </label>
+                  <input
+                    type="text"
+                    name="name"
+                    required
+                    placeholder="Contoh: Paket Iklan TikTok Shop UMKM"
+                    className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-orange-500 focus:bg-white focus:outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-600">
+                    Harga Paket (Rupiah)
+                  </label>
+                  <div className="relative mt-1.5">
+                    <span className="pointer-events-none absolute left-3.5 top-2.5 text-xs font-bold text-slate-400">
+                      Rp
+                    </span>
+                    <input
+                      type="number"
+                      name="price"
+                      required
+                      min="1000"
+                      step="1000"
+                      placeholder="750000"
+                      className="w-full rounded-xl border border-slate-200 bg-slate-50/70 py-2.5 pl-10 pr-3.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-orange-500 focus:bg-white focus:outline-none"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-600">
+                    Deskripsi Layanan
+                  </label>
+                  <textarea
+                    name="description"
+                    required
+                    rows={4}
+                    placeholder="Jelaskan target audiens, media promosi, durasi, atau output kreatif..."
+                    className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-orange-500 focus:bg-white focus:outline-none"
+                  />
+                </div>
+
+                <button
+                  type="submit"
+                  className="w-full rounded-xl bg-gradient-to-r from-orange-600 to-amber-500 px-4 py-3 text-sm font-bold text-white shadow-md shadow-orange-600/25 transition hover:from-orange-700 hover:to-amber-600"
                 >
-                  Deskripsi Singkat
-                </label>
-                <textarea
-                  id="description"
-                  name="description"
-                  rows={4}
-                  required
-                  placeholder="Jelaskan durasi kampanye, kanal promosi, dan hasil yang didapat UMKM..."
-                  className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-stone-300 bg-[#faf8f6]/50 text-stone-900 placeholder:text-stone-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-orange-500 transition-all resize-none"
-                />
-              </div>
+                  Simpan ke Katalog
+                </button>
+              </form>
+            </div>
+          </aside>
 
-              <button
-                type="submit"
-                className="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-orange-600 to-amber-600 hover:from-orange-700 hover:to-amber-700 active:scale-[0.99] text-white font-bold text-sm shadow-md shadow-orange-500/20 flex items-center justify-center gap-2 transition-all cursor-pointer"
-              >
-                <CheckCircle2 className="w-4 h-4" />
-                <span>Simpan Paket</span>
-              </button>
-            </form>
-          </section>
-
-          {/* Kolom Kanan: Daftar Produk / Paket */}
-          <section className="lg:col-span-8">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-5">
+          {/* Kolom Kanan: Daftar Paket */}
+          <div className="lg:col-span-8">
+            <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
               <div>
-                <h2 className="text-lg font-extrabold text-stone-900">
+                <h2 className="text-xl font-extrabold tracking-tight text-slate-900">
                   Daftar Paket Layanan Periklanan
                 </h2>
-                <p className="text-xs text-stone-500">
+                <p className="text-xs text-slate-500 sm:text-sm">
                   Menampilkan data langsung dari tabel PostgreSQL
                 </p>
               </div>
-              <span className="inline-flex items-center gap-1 text-xs font-semibold text-orange-700 bg-orange-50 border border-orange-200/70 px-3 py-1 rounded-full self-start sm:self-auto">
-                Live Catalog
-                <ArrowUpRight className="w-3.5 h-3.5" />
+              <span className="rounded-lg bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-700 border border-emerald-200">
+                Live Catalog ↗
               </span>
             </div>
 
-            {products.length === 0 ? (
-              <div className="bg-white border border-dashed border-stone-300 rounded-2xl p-12 text-center">
-                <p className="text-stone-700 font-semibold">
-                  Belum ada paket iklan di katalog.
-                </p>
-                <p className="text-xs text-stone-400 mt-1">
-                  Tambahkan paket baru menggunakan formulir di sebelah kiri.
-                </p>
-              </div>
-            ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-                {products.map((item) => (
-                  <article
-                    key={item.id}
-                    className="group bg-white border border-stone-200/90 hover:border-orange-400 rounded-2xl overflow-hidden shadow-2xs hover:shadow-lg hover:shadow-orange-950/5 transition-all flex flex-col justify-between"
-                  >
-                    <div className="h-1.5 w-full bg-gradient-to-r from-orange-500 to-amber-400 opacity-80 group-hover:opacity-100 transition-opacity" />
-
-                    <div className="p-6 flex-1">
-                      <div className="flex items-center justify-between gap-2 mb-3">
-                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-orange-50 text-orange-700 text-xs font-bold border border-orange-100">
-                          <Tag className="w-3 h-3" />
-                          Paket #{item.id}
-                        </span>
-                        <span className="text-[11px] font-medium text-stone-400">
-                          {new Date(item.created_at).toLocaleDateString("id-ID", {
-                            day: "numeric",
-                            month: "short",
-                            year: "numeric",
-                          })}
-                        </span>
-                      </div>
-
-                      <h3 className="text-base font-bold text-stone-900 group-hover:text-orange-600 transition-colors leading-snug">
-                        {item.name}
-                      </h3>
-
-                      <p className="mt-2.5 text-sm text-stone-600 leading-relaxed">
-                        {item.description}
-                      </p>
-                    </div>
-
-                    <div className="px-6 py-4 bg-[#faf8f6] border-t border-stone-100 flex items-baseline justify-between">
-                      <span className="text-xs font-semibold text-stone-500">
-                        Harga Paket
-                      </span>
-                      <span className="text-lg font-extrabold text-orange-600">
-                        {formatRupiah(item.price)}
-                      </span>
-                    </div>
-                  </article>
-                ))}
-              </div>
-            )}
-          </section>
+            <CatalogClient initialPackages={packages} onDeleteAction={deletePackageAction} />
+          </div>
         </div>
       </main>
 
       {/* Footer Wajib */}
-      <footer className="bg-white border-t border-stone-200/90 mt-12">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-center sm:text-left">
-          <p className="text-xs sm:text-sm font-bold text-stone-800">
-            Dibuat oleh Rio Julius — NIM 241011700420 | Tugas Cloud Computing (Vercel PaaS)
-          </p>
-          <p className="text-xs text-stone-500">
-            Teras Advertising • Next.js App Router & PostgreSQL
-          </p>
+      <footer className="border-t border-orange-100 bg-white py-5 text-center text-xs text-slate-600">
+        <div className="mx-auto max-w-6xl px-4">
+          Dibuat oleh Rio Julius — NIM 241011700420 | Tugas Cloud Computing (Vercel PaaS)
         </div>
       </footer>
     </div>

@@ -1,96 +1,109 @@
 ﻿import { Pool } from "pg";
 
-const globalForPg = globalThis;
+const globalForDb = globalThis;
 
-if (!process.env.DATABASE_URL) {
-  console.warn("PERINGATAN: Environment variable DATABASE_URL belum diatur.");
+function createPool() {
+  const connectionString = process.env.DATABASE_URL;
+  if (!connectionString) {
+    throw new Error("DATABASE_URL belum diatur di environment variable.");
+  }
+
+  return new Pool({
+    connectionString,
+    ssl: { rejectUnauthorized: false },
+  });
 }
 
-const pool =
-  globalForPg.pgPool ||
-  new Pool({
-    connectionString: process.env.DATABASE_URL,
-    ssl:
-      process.env.DATABASE_URL &&
-      !process.env.DATABASE_URL.includes("localhost") &&
-      !process.env.DATABASE_URL.includes("127.0.0.1")
-        ? { rejectUnauthorized: false }
-        : false,
-    max: 10,
-    idleTimeoutMillis: 30000,
-    connectionTimeoutMillis: 10000,
-  });
+export const pool = globalForDb.__terasPgPool ?? createPool();
 
 if (process.env.NODE_ENV !== "production") {
-  globalForPg.pgPool = pool;
+  globalForDb.__terasPgPool = pool;
 }
 
-let isInitialized = false;
+const DEFAULT_PACKAGES = [
+  {
+    name: "Paket Iklan TikTok & Reels UMKM",
+    price: 1250000,
+    description:
+      "Produksi 6 video pendek vertikal bergaya UGC & hook promosi, riset tren audio lokal, serta optimasi kampanye iklan berbayar untuk menjangkau pembeli sekitar.",
+  },
+  {
+    name: "Paket Manajemen Sosial Media Bulanan",
+    price: 1850000,
+    description:
+      "Pengelolaan Instagram dan TikTok selama 30 hari penuh mencakup 18 desain feed & story, copywriting promosi, kalender konten, dan laporan performa mingguan.",
+  },
+  {
+    name: "Paket Google & Meta Ads Growth",
+    price: 2200000,
+    description:
+      "Setup dan pengelolaan iklan pencarian Google serta iklan Facebook/Instagram tertarget berdasarkan minat, usia, dan radius lokasi UMKM dengan evaluasi konversi.",
+  },
+  {
+    name: "Konten Foto Katalog Produk",
+    price: 950000,
+    description:
+      "Sesi pemotretan studio untuk 15 SKU produk UMKM dengan pencahayaan komersial, properti pendukung tematik, dan retouching warna siap unggah ke marketplace.",
+  },
+  {
+    name: "Paket Sponsorship & Booth Event Lokal",
+    price: 3500000,
+    description:
+      "Aktivasi merek langsung di bazar dan acara komunitas lokal mencakup desain booth portable, materi promosi cetak, dan dukungan tim promotor lapangan.",
+  },
+];
 
-export async function ensureDatabaseInitialized() {
-  if (isInitialized) return;
+export async function ensureDatabaseReady() {
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS ad_packages (
+      id SERIAL PRIMARY KEY,
+      name VARCHAR(160) NOT NULL,
+      price BIGINT NOT NULL DEFAULT 0,
+      description TEXT NOT NULL,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+  `);
 
-  const client = await pool.connect();
-  try {
-    await client.query(`
-      CREATE TABLE IF NOT EXISTS products (
-        id SERIAL PRIMARY KEY,
-        name VARCHAR(150) NOT NULL,
-        price BIGINT NOT NULL CHECK (price >= 0),
-        description TEXT NOT NULL,
-        created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+  const countRes = await pool.query("SELECT COUNT(*)::int AS total FROM ad_packages;");
+  const total = countRes.rows[0]?.total ?? 0;
+
+  if (total === 0) {
+    for (const pkg of DEFAULT_PACKAGES) {
+      await pool.query(
+        "INSERT INTO ad_packages (name, price, description) VALUES ($1, $2, $3);",
+        [pkg.name, pkg.price, pkg.description]
       );
-    `);
-
-    const countResult = await client.query("SELECT COUNT(*) FROM products;");
-    const totalRows = parseInt(countResult.rows[0].count, 10);
-
-    if (totalRows === 0) {
-      const seedData = [
-        {
-          name: "Paket Iklan Meta & Google Ads UMKM",
-          price: 1500000,
-          description:
-            "Manajemen kampanye iklan Instagram, Facebook, dan Google Search selama 30 hari termasuk riset audiens lokal, copywriting persuasif, dan laporan performa mingguan.",
-        },
-        {
-          name: "Produksi Video Promosi & Reels",
-          price: 850000,
-          description:
-            "Pembuatan 3 video vertikal berdurasi 30–60 detik siap tayang untuk TikTok, Instagram Reels, dan YouTube Shorts lengkap dengan konsep skrip, pengambilan gambar, dan editing dinamis.",
-        },
-        {
-          name: "Desain Banner, Baliho & Media Cetak",
-          price: 450000,
-          description:
-            "Paket desain visual resolusi tinggi siap cetak untuk spanduk toko, X-banner promo, brosur lipat, dan baliho luar ruang dengan identitas merek yang tajam.",
-        },
-        {
-          name: "Konten Foto Katalog Produk",
-          price: 650000,
-          description:
-            "Sesi pemotretan studio untuk 15 SKU produk UMKM dengan pencahayaan komersial, properti pendukung tematik, dan retouching warna siap unggah ke marketplace.",
-        },
-        {
-          name: "Paket Sponsorship & Booth Event Lokal",
-          price: 2750000,
-          description:
-            "Aktivasi merek langsung di bazar dan acara komunitas lokal mencakup desain booth portable, materi promosi cetak, dan dukungan tim promotor lapangan selama 2 hari.",
-        },
-      ];
-
-      for (const item of seedData) {
-        await client.query(
-          "INSERT INTO products (name, price, description) VALUES ($1, $2, $3);",
-          [item.name, item.price, item.description]
-        );
-      }
     }
-
-    isInitialized = true;
-  } finally {
-    client.release();
   }
 }
 
-export default pool;
+export async function getAllPackages() {
+  await ensureDatabaseReady();
+  const res = await pool.query("SELECT * FROM ad_packages ORDER BY id DESC;");
+  return res.rows;
+}
+
+export async function insertPackage({ name, price, description }) {
+  await ensureDatabaseReady();
+  const res = await pool.query(
+    "INSERT INTO ad_packages (name, price, description) VALUES ($1, $2, $3) RETURNING *;",
+    [name, price, description]
+  );
+  return res.rows[0];
+}
+
+export async function removePackage(id) {
+  await ensureDatabaseReady();
+  await pool.query("DELETE FROM ad_packages WHERE id = $1;", [id]);
+}
+
+export async function checkDbHealth() {
+  const start = Date.now();
+  await ensureDatabaseReady();
+  await pool.query("SELECT 1;");
+  return {
+    status: "ok",
+    database: "connected",
+    latency_ms: Date.now() - start,
+  };
+}
