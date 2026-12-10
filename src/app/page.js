@@ -2,6 +2,7 @@ import Link from "next/link";
 import { getAllPackages } from "@/lib/db";
 import { createPackageAction, deletePackageAction } from "@/app/actions";
 import CatalogClient from "@/components/CatalogClient";
+import BrandLogo from "@/components/BrandLogo";
 
 export const dynamic = "force-dynamic";
 
@@ -41,9 +42,7 @@ export default async function HomePage() {
       <header className="sticky top-0 z-30 border-b border-white/10 bg-[#0B0908]/80 backdrop-blur-xl">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3.5 sm:px-6">
           <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-orange-500 to-amber-500 text-base font-black text-zinc-950 shadow-lg shadow-orange-500/30">
-              TA
-            </div>
+            <BrandLogo />
             <div>
               <div className="flex items-center gap-2">
                 <span className="text-base font-extrabold tracking-tight text-white">
@@ -146,7 +145,7 @@ export default async function HomePage() {
           <aside id="form-paket" className="lg:col-span-4 lg:sticky lg:top-24">
             <div className="rounded-2xl border border-white/10 bg-white/[0.04] p-5 shadow-xl backdrop-blur-xl">
               <div className="flex items-center gap-3 border-b border-white/10 pb-4">
-                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-orange-500/15 text-base font-bold text-orange-400 border border-orange-500/30">
+                <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-orange-500/30 bg-orange-500/15 text-base font-bold text-orange-400">
                   +
                 </div>
                 <div>
